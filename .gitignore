@@ -1,0 +1,15 @@
+# Bảo mật: không đẩy file chứa token/mật khẩu thật lên GitHub Public
+.env
+
+# Dữ liệu runtime sinh ra khi chạy container
+mariadb_data/
+nodered_data/.config*.json
+nodered_data/.flows*.json.backup
+nodered_data/node_modules/
+
+# File hệ điều hành & editor
+.DS_Store
+Thumbs.db
+*.log
+BaoCao_Print.html
+*.pdf

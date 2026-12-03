@@ -1,0 +1,80 @@
+name: btl_web_truongnamtu_k235520201142
+
+services:
+  nginx:
+    image: nginx:alpine
+    container_name: btl_nginx_k235520201142
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./websites/web1:/usr/share/nginx/html/web1:ro
+      - ./websites/web2:/usr/share/nginx/html/web2:ro
+    depends_on:
+      - nodered
+    networks:
+      - btl_network
+
+  nodered:
+    image: nodered/node-red:latest
+    container_name: btl_nodered_k235520201142
+    restart: unless-stopped
+    ports:
+      - "1880:1880"
+    environment:
+      - TZ=Asia/Ho_Chi_Minh
+    volumes:
+      - ./nodered_data:/data
+    networks:
+      - btl_network
+
+  mariadb:
+    image: mariadb:10.11
+    container_name: btl_mariadb_k235520201142
+    restart: unless-stopped
+    environment:
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
+      - MYSQL_DATABASE=${MYSQL_DATABASE}
+      - MYSQL_USER=${MYSQL_USER}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD}
+      - TZ=Asia/Ho_Chi_Minh
+    volumes:
+      - mariadb_data:/var/lib/mysql
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - btl_network
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: btl_phpmyadmin_k235520201142
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    environment:
+      - PMA_HOST=mariadb
+      - PMA_PORT=3306
+      - TZ=Asia/Ho_Chi_Minh
+    depends_on:
+      - mariadb
+    networks:
+      - btl_network
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: btl_cloudflared_k235520201142
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN}
+    depends_on:
+      - nginx
+    networks:
+      - btl_network
+
+volumes:
+  mariadb_data:
+
+networks:
+  btl_network:
+    driver: bridge

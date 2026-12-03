@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Web 1 - Quản Lý &amp; Thống Kê API | Trương Nam Tú (K235520201142)</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">WEB 1</span>
+        <div>
+          <h1>Cổng Dữ Liệu &amp; API Sinh Viên</h1>
+          <p class="subtitle">Domain: <strong>web1.truongnamtu.id.vn</strong> &bull; Nginx Reverse Proxy &rarr; Node-RED</p>
+        </div>
+      </div>
+      <nav class="nav-links">
+        <a href="https://web1.truongnamtu.id.vn" class="active">Trang Web 1</a>
+        <a href="https://web2.truongnamtu.id.vn">Trang Web 2</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Thẻ định danh sinh viên bắt buộc theo quy chuẩn đánh giá -->
+    <section class="student-banner card">
+      <div class="student-avatar" aria-hidden="true">TNT</div>
+      <div class="student-meta">
+        <span class="pill">BÀI TẬP LỚN &bull; MULTI-DOMAIN &amp; MICROSERVICES</span>
+        <h2>Sinh viên thực hiện: Trương Nam Tú</h2>
+        <div class="meta-grid">
+          <div><span class="label">Mã sinh viên:</span> <strong>K235520201142</strong></div>
+          <div><span class="label">Lớp:</span> <strong>K59KMT</strong></div>
+          <div><span class="label">Học phần:</span> <strong>Phát triển ứng dụng trên nền web</strong></div>
+          <div><span class="label">Hạ tầng:</span> <strong>Docker Compose + Nginx + Node-RED + MariaDB + Cloudflared</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Thống kê tổng hợp từ API -->
+    <section class="stats-grid" aria-label="Thống kê từ API">
+      <article class="stat-card card">
+        <span class="stat-label">Tổng số sinh viên</span>
+        <strong id="stat-count" class="stat-value">--</strong>
+      </article>
+      <article class="stat-card card">
+        <span class="stat-label">Điểm TB tổng kết</span>
+        <strong id="stat-avg" class="stat-value">--</strong>
+      </article>
+      <article class="stat-card card">
+        <span class="stat-label">Điểm cao nhất</span>
+        <strong id="stat-max" class="stat-value">--</strong>
+      </article>
+      <article class="stat-card card">
+        <span class="stat-label">Tổng quỹ học bổng</span>
+        <strong id="stat-money" class="stat-value">--</strong>
+      </article>
+    </section>
+
+    <div class="layout-two-col">
+      <!-- Bảng dữ liệu gọi GET /api/sinhvien -->
+      <section class="card panel">
+        <div class="panel-header">
+          <div>
+            <h3>Danh sách sinh viên từ API Node-RED</h3>
+            <p class="muted">Endpoint: <code>GET /api/sinhvien</code> (Reverse Proxy qua Nginx)</p>
+          </div>
+          <span id="api-status" class="status-badge status-loading">Đang kết nối...</span>
+        </div>
+
+        <form id="filter-form" class="filter-bar">
+          <input id="search-input" type="text" placeholder="Tìm theo tên hoặc MSSV..." />
+          <input id="min-score-input" type="number" step="0.1" min="0" max="10" placeholder="Điểm TK từ..." />
+          <select id="sort-select">
+            <option value="desc">Điểm cao &rarr; thấp</option>
+            <option value="asc">Điểm thấp &rarr; cao</option>
+          </select>
+          <button type="submit" class="btn btn-primary">Lọc dữ liệu</button>
+          <button type="button" id="reset-btn" class="btn btn-ghost">Đặt lại</button>
+        </form>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>MSSV</th>
+                <th>Họ và tên</th>
+                <th>Lớp</th>
+                <th>Quá trình</th>
+                <th>Thi</th>
+                <th>Tổng kết</th>
+                <th>Xếp loại</th>
+                <th>Học bổng (VNĐ)</th>
+              </tr>
+            </thead>
+            <tbody id="student-tbody">
+              <tr>
+                <td colspan="8" class="center muted">Đang tải dữ liệu từ Node-RED API...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Form POST /api/tinh-diem -->
+      <section class="card panel">
+        <div class="panel-header">
+          <div>
+            <h3>Thuật toán tính điểm &amp; thêm mới</h3>
+            <p class="muted">Endpoint: <code>POST /api/tinh-diem</code></p>
+          </div>
+        </div>
+
+        <form id="calc-form" class="calc-form">
+          <div class="field">
+            <label for="input-mssv">Mã sinh viên</label>
+            <input id="input-mssv" type="text" placeholder="VD: K235520201199" required />
+          </div>
+          <div class="field">
+            <label for="input-name">Họ và tên</label>
+            <input id="input-name" type="text" placeholder="VD: Hoàng Văn Minh" required />
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="input-lop">Lớp</label>
+              <input id="input-lop" type="text" value="K59KMT" required />
+            </div>
+            <div class="field">
+              <label for="input-qt">Điểm QT (30%)</label>
+              <input id="input-qt" type="number" step="0.1" min="0" max="10" placeholder="0 - 10" required />
+            </div>
+            <div class="field">
+              <label for="input-thi">Điểm Thi (70%)</label>
+              <input id="input-thi" type="number" step="0.1" min="0" max="10" placeholder="0 - 10" required />
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-full">Gửi API xử lý &amp; lưu vào danh sách</button>
+        </form>
+
+        <div id="calc-result" class="calc-result hidden"></div>
+
+        <div class="json-box">
+          <div class="json-header">
+            <span>Phản hồi JSON thô từ Node-RED</span>
+            <button type="button" id="copy-json-btn" class="btn-link">Sao chép JSON</button>
+          </div>
+          <pre id="raw-json">{}</pre>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>
+        <strong>Trương Nam Tú</strong> &bull; MSSV: <strong>K235520201142</strong> &bull; Lớp: <strong>K59KMT</strong>
+        &bull; Học phần: <strong>Phát triển ứng dụng trên nền web</strong>
+      </p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

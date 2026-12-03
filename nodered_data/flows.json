@@ -1,0 +1,94 @@
+[
+  {
+    "id": "tab_btl_truongnamtu",
+    "type": "tab",
+    "label": "API BTL Web - Truong Nam Tu",
+    "disabled": false,
+    "info": "RESTful API cho Bai tap 2 - Sinh vien: Truong Nam Tu (K235520201142)"
+  },
+  {
+    "id": "node_http_in_list",
+    "type": "http in",
+    "z": "tab_btl_truongnamtu",
+    "name": "GET /api/sinhvien",
+    "url": "/api/sinhvien",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 150,
+    "y": 120,
+    "wires": [
+      [
+        "node_fn_list"
+      ]
+    ]
+  },
+  {
+    "id": "node_fn_list",
+    "type": "function",
+    "z": "tab_btl_truongnamtu",
+    "name": "Thuật toán lọc, xếp loại & thống kê DSSV",
+    "func": "// Dữ liệu danh sách sinh viên mẫu (lưu trong context để hỗ trợ thêm mới trong phiên chạy)\nlet baseList = flow.get('dssv_store');\nif (!baseList) {\n    baseList = [\n        { mssv: 'K235520201142', name: 'Trương Nam Tú', lop: 'K59KMT', diem_qt: 9.5, diem_thi: 9.2 },\n        { mssv: 'K235520201101', name: 'Nguyễn Minh Anh', lop: 'K59KMT', diem_qt: 8.5, diem_thi: 8.8 },\n        { mssv: 'K235520201108', name: 'Trần Quốc Bảo', lop: 'K59KMT', diem_qt: 7.8, diem_thi: 7.5 },\n        { mssv: 'K235520201115', name: 'Lê Thu Hà', lop: 'K59KMT', diem_qt: 9.0, diem_thi: 9.4 },\n        { mssv: 'K235520201124', name: 'Phạm Hoàng Long', lop: 'K59KMT', diem_qt: 6.5, diem_thi: 6.8 },\n        { mssv: 'K235520201133', name: 'Vũ Thị Mai', lop: 'K59KMT', diem_qt: 8.2, diem_thi: 8.0 }\n    ];\n    flow.set('dssv_store', baseList);\n}\n\n// Hàm tính điểm tổng kết, xếp loại và học bổng (money)\nfunction analyzeStudent(sv) {\n    const tk = Math.round((sv.diem_qt * 0.3 + sv.diem_thi * 0.7) * 100) / 100;\n    let xepLoai = 'Trung bình';\n    let money = 0;\n    if (tk >= 9.0) {\n        xepLoai = 'Xuất sắc';\n        money = 2500000;\n    } else if (tk >= 8.0) {\n        xepLoai = 'Giỏi';\n        money = 1500000;\n    } else if (tk >= 7.0) {\n        xepLoai = 'Khá';\n        money = 500000;\n    } else if (tk < 5.0) {\n        xepLoai = 'Cần cố gắng';\n        money = 0;\n    }\n    return {\n        mssv: sv.mssv,\n        name: sv.name,\n        lop: sv.lop,\n        diem_qt: sv.diem_qt,\n        diem_thi: sv.diem_thi,\n        diem_tk: tk,\n        xep_loai: xepLoai,\n        money: money\n    };\n}\n\nconst q = msg.req && msg.req.query ? msg.req.query : {};\nconst search = (q.search || '').toString().trim().toLowerCase();\nconst minScore = q.min_score !== undefined && q.min_score !== '' ? parseFloat(q.min_score) : 0;\nconst sortDir = (q.sort || 'desc').toString().toLowerCase();\n\n// Bước 1: Áp dụng thuật toán tính toán cho từng sinh viên\nlet processed = baseList.map(analyzeStudent);\n\n// Bước 2: Lọc theo từ khóa (tên hoặc MSSV) và ngưỡng điểm tổng kết\nlet filtered = processed.filter(item => {\n    const matchKeyword = !search ||\n        item.name.toLowerCase().includes(search) ||\n        item.mssv.toLowerCase().includes(search);\n    const matchScore = isNaN(minScore) ? true : item.diem_tk >= minScore;\n    return matchKeyword && matchScore;\n});\n\n// Bước 3: Sắp xếp theo điểm tổng kết\nfiltered.sort((a, b) => sortDir === 'asc' ? a.diem_tk - b.diem_tk : b.diem_tk - a.diem_tk);\n\n// Bước 4: Tính toán thống kê tổng hợp\nconst count = filtered.length;\nconst totalMoney = filtered.reduce((acc, s) => acc + s.money, 0);\nconst avgScore = count > 0\n    ? Math.round((filtered.reduce((acc, s) => acc + s.diem_tk, 0) / count) * 100) / 100\n    : 0;\nconst maxScore = count > 0 ? Math.max(...filtered.map(s => s.diem_tk)) : 0;\n\nmsg.statusCode = 200;\nmsg.headers = { 'Content-Type': 'application/json; charset=utf-8' };\nmsg.payload = {\n    ok: 1,\n    msg: 'thành công',\n    thoi_gian: new Date().toISOString(),\n    sinh_vien_thuc_hien: {\n        ho_ten: 'Trương Nam Tú',\n        mssv: 'K235520201142',\n        lop: 'K59KMT',\n        hoc_phan: 'Phát triển ứng dụng trên nền web'\n    },\n    thong_ke: {\n        tong_so: count,\n        diem_trung_binh: avgScore,\n        diem_cao_nhat: maxScore,\n        tong_hoc_bong: totalMoney\n    },\n    dssv: filtered\n};\n\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 450,
+    "y": 120,
+    "wires": [
+      [
+        "node_http_res"
+      ]
+    ]
+  },
+  {
+    "id": "node_http_in_calc",
+    "type": "http in",
+    "z": "tab_btl_truongnamtu",
+    "name": "POST /api/tinh-diem",
+    "url": "/api/tinh-diem",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 160,
+    "y": 240,
+    "wires": [
+      [
+        "node_fn_calc"
+      ]
+    ]
+  },
+  {
+    "id": "node_fn_calc",
+    "type": "function",
+    "z": "tab_btl_truongnamtu",
+    "name": "Kiểm tra đầu vào, tính điểm & thêm DSSV",
+    "func": "const body = msg.payload || {};\nconst name = (body.name || '').toString().trim();\nconst mssv = (body.mssv || ('SV' + Date.now().toString().slice(-6))).toString().trim();\nconst lop = (body.lop || 'K59KMT').toString().trim();\nconst diemQt = parseFloat(body.diem_qt);\nconst diemThi = parseFloat(body.diem_thi);\nconst saveToList = body.save !== false;\n\nif (!name || isNaN(diemQt) || isNaN(diemThi) || diemQt < 0 || diemQt > 10 || diemThi < 0 || diemThi > 10) {\n    msg.statusCode = 400;\n    msg.headers = { 'Content-Type': 'application/json; charset=utf-8' };\n    msg.payload = {\n        ok: 0,\n        msg: 'Dữ liệu không hợp lệ: cần nhập họ tên và điểm trong khoảng 0 đến 10.'\n    };\n    return msg;\n}\n\nconst diemTk = Math.round((diemQt * 0.3 + diemThi * 0.7) * 100) / 100;\nlet xepLoai = 'Trung bình';\nlet diemChu = 'C';\nlet money = 0;\n\nif (diemTk >= 9.0) {\n    xepLoai = 'Xuất sắc';\n    diemChu = 'A+';\n    money = 2500000;\n} else if (diemTk >= 8.5) {\n    xepLoai = 'Giỏi';\n    diemChu = 'A';\n    money = 1500000;\n} else if (diemTk >= 8.0) {\n    xepLoai = 'Giỏi';\n    diemChu = 'B+';\n    money = 1500000;\n} else if (diemTk >= 7.0) {\n    xepLoai = 'Khá';\n    diemChu = 'B';\n    money = 500000;\n} else if (diemTk >= 5.5) {\n    xepLoai = 'Trung bình';\n    diemChu = 'C';\n    money = 0;\n} else if (diemTk >= 4.0) {\n    xepLoai = 'Trung bình yếu';\n    diemChu = 'D';\n    money = 0;\n} else {\n    xepLoai = 'Không đạt';\n    diemChu = 'F';\n    money = 0;\n}\n\nif (saveToList) {\n    let store = flow.get('dssv_store') || [];\n    const existingIdx = store.findIndex(item => item.mssv.toLowerCase() === mssv.toLowerCase());\n    const newRecord = { mssv, name, lop, diem_qt: diemQt, diem_thi: diemThi };\n    if (existingIdx >= 0) {\n        store[existingIdx] = newRecord;\n    } else {\n        store.push(newRecord);\n    }\n    flow.set('dssv_store', store);\n}\n\nmsg.statusCode = 200;\nmsg.headers = { 'Content-Type': 'application/json; charset=utf-8' };\nmsg.payload = {\n    ok: 1,\n    msg: 'thành công',\n    ket_qua: {\n        mssv,\n        name,\n        lop,\n        diem_qt: diemQt,\n        diem_thi: diemThi,\n        diem_tk: diemTk,\n        diem_chu: diemChu,\n        xep_loai: xepLoai,\n        dat_mon: diemTk >= 4.0,\n        money\n    }\n};\n\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 450,
+    "y": 240,
+    "wires": [
+      [
+        "node_http_res"
+      ]
+    ]
+  },
+  {
+    "id": "node_http_res",
+    "type": "http response",
+    "z": "tab_btl_truongnamtu",
+    "name": "JSON HTTP Response",
+    "statusCode": "",
+    "headers": {},
+    "x": 760,
+    "y": 180,
+    "wires": []
+  }
+]

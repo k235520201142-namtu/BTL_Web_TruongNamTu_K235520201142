@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Web 2 - Kiến Trúc Microservices &amp; Hồ Sơ | Trương Nam Tú (K235520201142)</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="header">
+    <div class="container header-inner">
+      <div class="logo-group">
+        <span class="tag">WEB 2</span>
+        <div>
+          <h1>Hồ Sơ Sinh Viên &amp; Kiến Trúc Hệ Thống</h1>
+          <p>Domain: <strong>web2.truongnamtu.id.vn</strong> &bull; Virtual Host độc lập trên Nginx</p>
+        </div>
+      </div>
+      <nav class="menu">
+        <a href="https://web1.truongnamtu.id.vn">Trang Web 1</a>
+        <a href="https://web2.truongnamtu.id.vn" class="active">Trang Web 2</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Thông tin sinh viên thực hiện -->
+    <section class="hero card">
+      <div>
+        <span class="eyebrow">PHÁT TRIỂN ỨNG DỤNG TRÊN NỀN WEB &bull; BÀI TẬP LỚN</span>
+        <h2>Trương Nam Tú</h2>
+        <p class="hero-desc">
+          Hệ thống triển khai đa tên miền (Multi-domain Hosting) sử dụng Docker Compose,
+          Nginx Reverse Proxy, Node-RED RESTful API, MariaDB, phpMyAdmin và Cloudflare Tunnel.
+        </p>
+        <div class="info-chips">
+          <div class="chip"><span>MSSV</span><strong>K235520201142</strong></div>
+          <div class="chip"><span>Lớp</span><strong>K59KMT</strong></div>
+          <div class="chip"><span>Học phần</span><strong>Phát triển ứng dụng trên nền web</strong></div>
+          <div class="chip"><span>Tên miền chính</span><strong>truongnamtu.id.vn</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Kiến trúc 5 microservices -->
+    <section class="section">
+      <h3 class="section-title">Kiến trúc 5 dịch vụ trong Docker Compose</h3>
+      <div class="services-grid">
+        <article class="card service-item">
+          <span class="svc-badge">01 &bull; Reverse Proxy</span>
+          <h4>Nginx</h4>
+          <p>Định tuyến 2 Virtual Host độc lập (<code>web1</code>, <code>web2</code>) và chuyển tiếp <code>/api/*</code> về Node-RED.</p>
+        </article>
+        <article class="card service-item">
+          <span class="svc-badge">02 &bull; Backend API</span>
+          <h4>Node-RED</h4>
+          <p>Cung cấp RESTful API với thuật toán tính điểm, xếp loại và trả về JSON qua <code>http in / function / http response</code>.</p>
+        </article>
+        <article class="card service-item">
+          <span class="svc-badge">03 &bull; Database</span>
+          <h4>MariaDB</h4>
+          <p>Lưu trữ dữ liệu sinh viên trong database <code>btl_web_db</code> với bảng <code>sinh_vien</code>.</p>
+        </article>
+        <article class="card service-item">
+          <span class="svc-badge">04 &bull; DB Admin</span>
+          <h4>phpMyAdmin</h4>
+          <p>Giao diện quản trị trực quan cho MariaDB chạy song song trên mạng nội bộ Docker.</p>
+        </article>
+        <article class="card service-item">
+          <span class="svc-badge">05 &bull; Public Tunnel</span>
+          <h4>Cloudflared</h4>
+          <p>Xuất bản an toàn cả 2 subdomain HTTPS ra Internet thông qua Cloudflare Zero Trust Tunnel.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Kiểm tra live API ngay trên Web 2 -->
+    <section class="card api-checker">
+      <div class="checker-head">
+        <div>
+          <h3>Kiểm tra nhanh kết nối API từ Web 2</h3>
+          <p>Gọi <code>fetch('/api/sinhvien')</code> trên tên miền <code>web2.truongnamtu.id.vn</code></p>
+        </div>
+        <button id="check-api-btn" class="btn-primary">Gọi API Node-RED ngay</button>
+      </div>
+      <div id="checker-summary" class="checker-summary">Nhấn nút để kiểm tra dữ liệu thực tế từ Backend Node-RED.</div>
+      <pre id="checker-json">{}</pre>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      Thực hiện bởi <strong>Trương Nam Tú</strong> &bull; MSSV: <strong>K235520201142</strong> &bull; Lớp: <strong>K59KMT</strong>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
